@@ -152,6 +152,14 @@ public class LoginView {
      * Modo conector: o professor entra no DED+ no PRÓPRIO navegador. O programa só espera a extensão
      * avisar que o DED+ está aberto e logado. Se a extensão não aparecer, mostra como instalar.
      */
+    /** Textos nunca ficam cortados com "...": quebram linha e a tela rola se precisar. */
+    private static void semCortes(javafx.scene.Parent p) {
+        for (javafx.scene.Node n : p.getChildrenUnmodifiable()) {
+            if (n instanceof Label l) { l.setWrapText(true); l.setMinHeight(javafx.scene.layout.Region.USE_PREF_SIZE); }
+            if (n instanceof javafx.scene.Parent q) semCortes(q);
+        }
+    }
+
     private void montarLoginConector() {
         passoLogin.setPadding(new Insets(24));
         passoLogin.setAlignment(Pos.TOP_LEFT);
@@ -236,7 +244,29 @@ public class LoginView {
         instalar.setVisible(false);
         instalar.setManaged(false);
 
-        passoLogin.getChildren().addAll(titulo, passos, abrir, carregando, status, instalar);
+        // AVISO fixo: o conserto mais comum quando o DED+ está aberto e o programa não conecta
+        Label avisoTitulo = new Label("⚠ O DED+ já está aberto e o programa não conecta?");
+        avisoTitulo.setStyle("-fx-font-weight: bold; -fx-font-size: 14px;");
+        Label avisoTexto = new Label(
+                "1) Com o programa aberto, vá em  chrome://extensions  (cole na barra de endereço do navegador).\n"
+              + "2) Clique no ↻ do \"Lançador de Notas — Conector\". Ele deve mostrar "
+              + ExtensaoArquivos.VERSAO_MINIMA + " (ou mais) e estar LIGADO.\n"
+              + "3) Volte ao DED+ e aperte F5 com as turmas na tela.");
+        avisoTexto.setWrapText(true);
+        avisoTexto.setStyle("-fx-font-size: 13px;");
+        Button copiarExt = new Button("Copiar  chrome://extensions");
+        copiarExt.setOnAction(e -> {
+            javafx.scene.input.ClipboardContent c = new javafx.scene.input.ClipboardContent();
+            c.putString("chrome://extensions");
+            javafx.scene.input.Clipboard.getSystemClipboard().setContent(c);
+            copiarExt.setText("Copiado! Cole na barra de endereço do navegador (Ctrl + V)");
+        });
+        VBox avisoConserto = new VBox(6, avisoTitulo, avisoTexto, copiarExt);
+        avisoConserto.setPadding(new Insets(10));
+        avisoConserto.setStyle("-fx-background-color: #fff8e1; -fx-border-color: #f9a825; -fx-border-radius: 6; -fx-background-radius: 6;");
+
+        passoLogin.getChildren().addAll(titulo, passos, abrir, carregando, status, avisoConserto, instalar);
+        semCortes(passoLogin);
 
         // vigia: atualiza a mensagem e mostra a instalação se a extensão não aparecer
         final long inicio = System.currentTimeMillis();
@@ -245,8 +275,16 @@ public class LoginView {
             if (ok) {
                 status.setStyle("-fx-text-fill: #2e7d32; -fx-font-size: 14px;");
                 status.setText("✓ Conector ativo no navegador.");
+                avisoConserto.setVisible(false);
+                avisoConserto.setManaged(false);
                 instalar.setVisible(false);
                 instalar.setManaged(false);
+            } else {
+                avisoConserto.setVisible(true);
+                avisoConserto.setManaged(true);
+            }
+            if (ok) {
+                // nada
             } else if (ded.problemaConector() != null) {
                 status.setStyle("-fx-text-fill: #b00020; -fx-font-size: 14px;");
                 status.setText(ded.problemaConector());

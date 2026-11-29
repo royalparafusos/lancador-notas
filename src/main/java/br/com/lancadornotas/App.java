@@ -53,12 +53,17 @@ public class App extends Application {
         }
 
         LoginView login = new LoginView(ded, getHostServices(), this::abrirPrincipal);
-        Scene cenaLogin = new Scene(login.getRoot(), 500, 700);
+        // com rolagem: em telas baixas (notebook) nada fica cortado
+        javafx.scene.control.ScrollPane rolagem = new javafx.scene.control.ScrollPane(login.getRoot());
+        rolagem.setFitToWidth(true);
+        rolagem.setHbarPolicy(javafx.scene.control.ScrollPane.ScrollBarPolicy.NEVER);
+        double alturaTela = javafx.stage.Screen.getPrimary().getVisualBounds().getHeight();
+        Scene cenaLogin = new Scene(rolagem, 540, Math.min(820, alturaTela - 40));
         cenaLogin.getStylesheets().add(getClass().getResource("/estilo.css").toExternalForm());
         stage.setScene(cenaLogin);
         stage.setResizable(true);          // janela normal do Windows: minimizar, maximizar, fechar
         stage.setMinWidth(460);
-        stage.setMinHeight(600);
+        stage.setMinHeight(500);
         stage.centerOnScreen();
         stage.show();
         procurarAtualizacao();
