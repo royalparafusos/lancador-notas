@@ -108,11 +108,11 @@ public class MainView {
         if (e.ativo()) {
             lbAssinatura.setText("✓ Assinatura ativa até " + AssinaturaDialog.DATA.format(java.time.Instant.ofEpochMilli(e.validoAte()))
                     + (e.offline() ? " (sem internet)" : ""));
-            lbAssinatura.setStyle("-fx-font-weight: bold; -fx-text-fill: #2e7d32;");
+            lbAssinatura.getStyleClass().removeAll("chip-nao"); if (!lbAssinatura.getStyleClass().contains("chip-ok")) lbAssinatura.getStyleClass().add("chip-ok");
             btAssinatura.setText("💳 Assinatura");
         } else {
             lbAssinatura.setText(e.email() == null ? "Assinatura: e-mail do DED+ não lido" : "Sem assinatura ativa");
-            lbAssinatura.setStyle("-fx-font-weight: bold; -fx-text-fill: #b71c1c;");
+            lbAssinatura.getStyleClass().removeAll("chip-ok"); if (!lbAssinatura.getStyleClass().contains("chip-nao")) lbAssinatura.getStyleClass().add("chip-nao");
             btAssinatura.setText("💳 Assinar agora");
         }
     }
@@ -144,24 +144,52 @@ public class MainView {
     // ================================================================== layout
 
     private void montar() {
-        escolaLabel.setText(escola != null ? escola : "(escola)");
-        escolaLabel.setStyle("-fx-font-weight: bold;");
-        Button btTrocar = new Button("Trocar escola");
-        btTrocar.setOnAction(e -> trocarEscola());
-        Region espEscola = new Region();
-        HBox.setHgrow(espEscola, Priority.ALWAYS);
-        lbAssinatura.setStyle("-fx-font-weight: bold;");
-        btAssinatura.setOnAction(e -> abrirAssinatura());
-        HBox linhaEscola = new HBox(10, new Label("Escola:"), escolaLabel, btTrocar, espEscola, lbAssinatura, btAssinatura);
-        if (!Licenca.ligada()) { lbAssinatura.setVisible(false); btAssinatura.setVisible(false); }
-        linhaEscola.setAlignment(Pos.CENTER_LEFT);
+        root.getStyleClass().add("app");
 
+        // ================= cabeçalho escuro: programa, escola, assinatura, ajuda
+        Label marca = new Label("Lançador de Notas");
+        marca.getStyleClass().add("marca");
+        Label sub = new Label("DED+ MG");
+        sub.getStyleClass().add("marca-sub");
+        VBox caixaMarca = new VBox(-2, marca, sub);
+
+        escolaLabel.setText(escola != null ? escola : "(escola)");
+        escolaLabel.getStyleClass().add("escola");
+        Button btTrocar = new Button("Trocar escola");
+        btTrocar.getStyleClass().add("botao-fantasma");
+        btTrocar.setOnAction(e -> trocarEscola());
+        Label icEscola = new Label("🏫");
+        icEscola.getStyleClass().add("icone-cab");
+        HBox caixaEscola = new HBox(8, icEscola, escolaLabel, btTrocar);
+        caixaEscola.setAlignment(Pos.CENTER_LEFT);
+
+        lbAssinatura.getStyleClass().add("chip-assinatura");
+        btAssinatura.getStyleClass().add("botao-fantasma");
+        btAssinatura.setOnAction(e -> abrirAssinatura());
+        if (!Licenca.ligada()) { lbAssinatura.setVisible(false); lbAssinatura.setManaged(false);
+                                 btAssinatura.setVisible(false); btAssinatura.setManaged(false); }
+
+        Button btConfig = new Button("⚙");
+        btConfig.getStyleClass().addAll("botao-fantasma", "botao-icone");
+        btConfig.setTooltip(new Tooltip("Configurações"));
+        btConfig.setOnAction(e -> new ConfigDialog(stage).showAndWait());
+        Button btAjuda = new Button("? Ajuda");
+        btAjuda.getStyleClass().add("botao-fantasma");
+        btAjuda.setOnAction(e -> new AjudaDialog(stage).showAndWait());
+
+        Region esp1 = new Region();
+        HBox.setHgrow(esp1, Priority.ALWAYS);
+        HBox cabecalho = new HBox(18, caixaMarca, separadorVertical(), caixaEscola, esp1, lbAssinatura, btAssinatura, btAjuda, btConfig);
+        cabecalho.getStyleClass().add("cabecalho");
+        cabecalho.setAlignment(Pos.CENTER_LEFT);
+
+        // ================= barra da turma
         turma.setPromptText("Escolha a turma");
-        turma.setPrefWidth(360);
-        turma.setMinWidth(180);
+        turma.setPrefWidth(420);
+        turma.setMinWidth(200);
         HBox.setHgrow(turma, Priority.SOMETIMES);
         divisao.setPromptText("Divisão");
-        divisao.setPrefWidth(150);
+        divisao.setPrefWidth(170);
         turma.setOnAction(e -> aoEscolherTurma());
         divisao.setOnAction(e -> aoEscolherDivisao());
 
@@ -170,84 +198,236 @@ public class MainView {
         fTurma.disableProperty().bind(javafx.beans.binding.Bindings.isEmpty(alunos));
         MenuItem fBranco = new MenuItem("Lista em branco (escrever os nomes à mão)");
         fBranco.setOnAction(e -> gerarFolha(true));
-        btFolha.getItems().addAll(fTurma, fBranco);
+        btFolha.getItems().setAll(fTurma, fBranco);
+        btFolha.getStyleClass().add("botao-secundario");
 
-        Button btConfig = new Button("Configurações");
-        btConfig.setOnAction(e -> new ConfigDialog(stage).showAndWait());
-        Button btAjuda = new Button("? Ajuda");
-        btAjuda.setStyle("-fx-font-weight: bold;");
-        btAjuda.setOnAction(e -> new AjudaDialog(stage).showAndWait());
         Button btCalibrar = new Button("Calibrar DED");
         btCalibrar.setTooltip(new Tooltip("Mostra o navegador com o inspetor, para ajustar onde o programa clica."));
         btCalibrar.setOnAction(e -> ded.calibrar().whenComplete((ok, ex) ->
                 Platform.runLater(() -> log(ex == null ? "Calibração encerrada." : "Erro: " + msg(ex)))));
 
-        Region esp = new Region();
-        HBox.setHgrow(esp, Priority.ALWAYS);
-        HBox linhaTurma = new HBox(10, new Label("Turma:"), turma, new Label("Divisão:"), divisao, esp,
-                btFolha, btAjuda, btConfig);
-        if (!ded.usaExtensao()) linhaTurma.getChildren().add(btCalibrar);
-        linhaTurma.setAlignment(Pos.CENTER_LEFT);
-        VBox topo = new VBox(8, linhaEscola, linhaTurma);
-        topo.setPadding(new Insets(10));
-        root.setTop(topo);
+        Region esp2 = new Region();
+        HBox.setHgrow(esp2, Priority.ALWAYS);
+        HBox barraTurma = new HBox(10, rotulo("Turma"), turma, rotulo("Divisão"), divisao, esp2, btFolha);
+        if (!ded.usaExtensao()) barraTurma.getChildren().add(btCalibrar);
+        barraTurma.setAlignment(Pos.CENTER_LEFT);
+        barraTurma.getStyleClass().add("barra-turma");
 
-        // ----- esquerda: foto
+        root.setTop(new VBox(cabecalho, barraTurma));
+
+        // ================= 1. foto (arrastar, colar, clicar) + 2. ler
         preview.setPreserveRatio(true);
-        preview.setFitWidth(270);
-        btFoto.setMaxWidth(Double.MAX_VALUE);
-        btLer.setMaxWidth(Double.MAX_VALUE);
-        btLer.setDisable(true);
-        btFoto.setOnAction(e -> escolherFoto());
-        btLer.setOnAction(e -> lerFolha());
-        infoFolha.setWrapText(true);
-        ScrollPane sp = new ScrollPane(preview);
-        sp.setPrefViewportWidth(280);
-        VBox.setVgrow(sp, Priority.ALWAYS);
-        VBox esquerda = new VBox(8, btFoto, btLer, infoFolha, sp);
-        esquerda.setPadding(new Insets(0, 10, 10, 10));
-        esquerda.setPrefWidth(300);
-        esquerda.setMinWidth(240);
-        root.setLeft(esquerda);
+        preview.setSmooth(true);
+        Label dica = new Label("📷\nArraste a foto da folha aqui\nou clique para escolher\n\n(também dá para colar com Ctrl + V)");
+        dica.getStyleClass().add("dica-foto");
+        dica.setWrapText(true);
+        StackPane areaFoto = new StackPane(dica, preview);
+        areaFoto.getStyleClass().add("area-foto");
+        areaFoto.setMinHeight(220);
+        preview.fitWidthProperty().bind(areaFoto.widthProperty().subtract(16));
+        preview.fitHeightProperty().bind(areaFoto.heightProperty().subtract(16));
+        dica.visibleProperty().bind(preview.imageProperty().isNull());
+        areaFoto.setOnMouseClicked(e -> {
+            if (ocupado) return;
+            if (e.getClickCount() == 2 && preview.getImage() != null) verFotoGrande();
+            else if (e.getClickCount() == 1 && preview.getImage() == null) escolherFoto();
+        });
+        Tooltip.install(areaFoto, new Tooltip("Clique para escolher · dois cliques para ver a foto grande"));
+        areaFoto.setOnDragOver(e -> {
+            if (!ocupado && e.getDragboard().hasFiles()) {
+                e.acceptTransferModes(javafx.scene.input.TransferMode.COPY);
+                if (!areaFoto.getStyleClass().contains("arrastando")) areaFoto.getStyleClass().add("arrastando");
+            }
+            e.consume();
+        });
+        areaFoto.setOnDragExited(e -> areaFoto.getStyleClass().remove("arrastando"));
+        areaFoto.setOnDragDropped(e -> {
+            boolean ok = false;
+            for (File f : e.getDragboard().getFiles()) {
+                if (f.getName().toLowerCase().matches(".*\\.(jpe?g|png|webp|heic)$")) { usarFoto(f); ok = true; break; }
+            }
+            if (!ok) log("Arraste uma foto (JPG ou PNG).");
+            e.setDropCompleted(ok);
+            e.consume();
+        });
+        VBox.setVgrow(areaFoto, Priority.ALWAYS);
 
-        // ----- centro
+        btFoto.setText("Escolher foto");
+        btFoto.getStyleClass().add("botao-secundario");
+        btFoto.setMaxWidth(Double.MAX_VALUE);
+        btFoto.setOnAction(e -> escolherFoto());
+        btLer.setText("Ler folha");
+        btLer.getStyleClass().add("botao-principal");
+        btLer.setMaxWidth(Double.MAX_VALUE);
+        btLer.setPrefHeight(42);
+        btLer.setDisable(true);
+        btLer.setOnAction(e -> lerFolha());
+        HBox.setHgrow(btFoto, Priority.ALWAYS);
+        HBox.setHgrow(btLer, Priority.ALWAYS);
+        infoFolha.getStyleClass().add("texto-suave");
+        infoFolha.setWrapText(true);
+
+        VBox cartaoFoto = cartao("1", "Foto da folha", null,
+                new VBox(10, areaFoto, infoFolha, new HBox(8, btFoto, btLer)));
+        VBox.setVgrow(cartaoFoto.getChildren().get(1), Priority.ALWAYS);
+        cartaoFoto.setPrefWidth(330);
+        cartaoFoto.setMinWidth(260);
+
+        // ================= 2. colunas -> avaliações   3. conferir
+        painelColunas.getStyleClass().add("painel-colunas");
+        Label vazioColunas = new Label("(aparece depois de ler a folha)");
+        vazioColunas.getStyleClass().add("texto-suave");
+        VBox cartaoColunas = cartao("2", "Cada coluna da folha vai para qual avaliação do DED+?", null, painelColunas);
+
         tabela.setItems(linhas);
         tabela.setEditable(true);
-        // a coluna "Observação" ocupa o espaço que sobrar na largura da janela
         tabela.widthProperty().addListener((o, a, n) -> ajustarObservacao());
-        tabela.setPlaceholder(new Label("Escolha turma e divisão, carregue a foto e clique em \"Ler folha\"."));
+        Label vazio = new Label("Escolha a turma e a divisão, coloque a foto e clique em \"Ler folha\".");
+        vazio.getStyleClass().add("texto-suave");
+        tabela.setPlaceholder(vazio);
         tabela.setRowFactory(tv -> criarLinhaTabela());
-        Label titCol = new Label("Cada coluna da folha vai para qual avaliação do DED+?");
-        titCol.getStyleClass().add("titulo-secao");
-        Label tit = new Label("3. Confira antes de lançar  (amarelo = conferir · dois cliques para corrigir · botão direito para mais opções)");
-        tit.getStyleClass().add("titulo-secao");
-        tit.setWrapText(true);
-        titCol.setWrapText(true);
-        VBox centro = new VBox(6, titCol, painelColunas, new Separator(), tit, tabela, resumo);
-        // as ligações coluna→avaliação quebram linha conforme a largura da janela
-        painelColunas.prefWrapLengthProperty().bind(centro.widthProperty().subtract(20));
+        resumo.getStyleClass().add("texto-suave");
+        resumo.setWrapText(true);
         VBox.setVgrow(tabela, Priority.ALWAYS);
-        centro.setPadding(new Insets(0, 10, 10, 0));
-        root.setCenter(centro);
+        HBox pilulas = new HBox(8, pPronto, pConferir, pLancado, pErro, pIgnorar);
+        pilulas.setAlignment(Pos.CENTER_LEFT);
+        pPronto.getStyleClass().addAll("pilula", "p-pronto");
+        pConferir.getStyleClass().addAll("pilula", "p-conferir");
+        pLancado.getStyleClass().addAll("pilula", "p-lancado");
+        pErro.getStyleClass().addAll("pilula", "p-erro");
+        pIgnorar.getStyleClass().addAll("pilula", "p-ignorar");
+        VBox cartaoTabela = cartao("3", "Confira antes de lançar",
+                "amarelo = conferir · dois cliques para corrigir · botão direito para mais opções",
+                new VBox(8, pilulas, tabela, resumo));
+        VBox.setVgrow(cartaoTabela, Priority.ALWAYS);
+        VBox.setVgrow(cartaoTabela.getChildren().get(1), Priority.ALWAYS);
 
-        // ----- rodapé
+        VBox centro = new VBox(12, cartaoColunas, cartaoTabela);
+        painelColunas.prefWrapLengthProperty().bind(centro.widthProperty().subtract(60));
+
+        HBox meio = new HBox(12, cartaoFoto, centro);
+        HBox.setHgrow(centro, Priority.ALWAYS);
+        meio.setPadding(new Insets(12, 12, 0, 12));
+        root.setCenter(meio);
+
+        // ================= 4. registro + lançar
         log.setEditable(false);
-        log.setPrefRowCount(4);
-        log.setMinHeight(70);
-        btLancar.getStyleClass().add("botao-principal");
-        btLancar.setPrefHeight(40);
-        btLancar.setPrefWidth(220);
-        btLancar.setOnAction(e -> lancar());
-        progresso.setPrefWidth(220);
-        VBox acao = new VBox(6, btLancar, progresso);
-        acao.setAlignment(Pos.CENTER);
+        log.setPrefRowCount(2);
+        log.setPrefHeight(58);
+        log.setMinHeight(48);
+        log.getStyleClass().add("registro");
         HBox.setHgrow(log, Priority.ALWAYS);
-        HBox rodape = new HBox(10, log, acao);
-        rodape.setPadding(new Insets(0, 10, 10, 10));
+        btLancar.setText("Lançar no DED+");
+        btLancar.getStyleClass().add("botao-lancar");
+        btLancar.setPrefHeight(50);
+        btLancar.setPrefWidth(250);
+        btLancar.setOnAction(e -> lancar());
+        progresso.setPrefWidth(250);
+        progresso.getStyleClass().add("progresso");
+        Label passo4 = new Label("4");
+        passo4.getStyleClass().add("passo");
+        VBox acao = new VBox(8, btLancar, progresso);
+        acao.setAlignment(Pos.CENTER);
+        HBox rodape = new HBox(12, log, passo4, acao);
+        rodape.setAlignment(Pos.CENTER);
+        rodape.getStyleClass().add("cartao");
+        BorderPane.setMargin(rodape, new Insets(12));
         root.setBottom(rodape);
+
+        // atalhos: Ctrl+O escolhe a foto, Ctrl+V cola a foto copiada
+        root.sceneProperty().addListener((o, a, cena) -> {
+            if (cena == null) return;
+            cena.getAccelerators().put(javafx.scene.input.KeyCombination.keyCombination("Shortcut+O"), () -> { if (!ocupado) escolherFoto(); });
+            cena.getAccelerators().put(javafx.scene.input.KeyCombination.keyCombination("Shortcut+V"), this::colarFoto);
+        });
 
         montarColunasTabela();
         atualizarResumo();
+    }
+
+    // ----- pecinhas do layout
+    private final Label pPronto = new Label(), pConferir = new Label(), pLancado = new Label(),
+                        pErro = new Label(), pIgnorar = new Label();
+
+    private static Label rotulo(String t) {
+        Label l = new Label(t);
+        l.getStyleClass().add("rotulo");
+        return l;
+    }
+
+    private static Region separadorVertical() {
+        Region r = new Region();
+        r.getStyleClass().add("sep-vertical");
+        return r;
+    }
+
+    /** Cartão branco com número do passo, título e conteúdo. */
+    private static VBox cartao(String numero, String titulo, String subtitulo, javafx.scene.Node conteudo) {
+        Label n = new Label(numero);
+        n.getStyleClass().add("passo");
+        Label t = new Label(titulo);
+        t.getStyleClass().add("titulo-cartao");
+        t.setWrapText(true);
+        VBox textos = new VBox(1, t);
+        if (subtitulo != null) {
+            Label s = new Label(subtitulo);
+            s.getStyleClass().add("texto-suave");
+            s.setWrapText(true);
+            textos.getChildren().add(s);
+        }
+        HBox topo = new HBox(10, n, textos);
+        topo.setAlignment(Pos.CENTER_LEFT);
+        VBox c = new VBox(10, topo, conteudo);
+        c.getStyleClass().add("cartao");
+        return c;
+    }
+
+    private void usarFoto(File f) {
+        fotoAtual = f.toPath();
+        // carrega já reduzida e em segundo plano (foto de celular tem 12+ megapixels)
+        preview.setImage(new Image(f.toURI().toString(), 1100, 0, true, true, true));
+        infoFolha.setText("✓ " + f.getName() + "  —  agora clique em \"Ler folha\"");
+        btLer.setDisable(ocupado);
+    }
+
+    /** Ctrl+V: usa a imagem copiada (print da tela, foto do WhatsApp Web...) ou o arquivo copiado. */
+    private void colarFoto() {
+        if (ocupado) return;
+        javafx.scene.input.Clipboard cb = javafx.scene.input.Clipboard.getSystemClipboard();
+        try {
+            if (cb.hasFiles() && !cb.getFiles().isEmpty()) { usarFoto(cb.getFiles().get(0)); return; }
+            if (cb.hasImage()) {
+                java.awt.image.BufferedImage bi = javafx.embed.swing.SwingFXUtils.fromFXImage(cb.getImage(), null);
+                Path tmp = Files.createTempFile("folha-colada-", ".png");
+                javax.imageio.ImageIO.write(bi, "png", tmp.toFile());
+                usarFoto(tmp.toFile());
+                infoFolha.setText("✓ Foto colada  —  agora clique em \"Ler folha\"");
+            }
+        } catch (Exception ex) {
+            log("Não consegui colar a imagem: " + ex.getMessage());
+        }
+    }
+
+    /** Dois cliques na foto: abre grande, com zoom pela rodinha do mouse. */
+    private void verFotoGrande() {
+        if (fotoAtual == null) return;
+        ImageView iv = new ImageView(new Image(fotoAtual.toUri().toString(), 2400, 0, true, true, true));
+        iv.setPreserveRatio(true);
+        iv.setFitWidth(900);
+        ScrollPane sp = new ScrollPane(new StackPane(iv));
+        sp.setPannable(true);
+        sp.addEventFilter(javafx.scene.input.ScrollEvent.SCROLL, e -> {
+            if (!e.isControlDown() && e.getDeltaY() != 0 && !e.isShiftDown()) {
+                double f = e.getDeltaY() > 0 ? 1.15 : 1 / 1.15;
+                iv.setFitWidth(Math.max(300, Math.min(4000, iv.getFitWidth() * f)));
+                e.consume();
+            }
+        });
+        Stage s = new Stage();
+        s.initOwner(stage);
+        s.setTitle("Foto da folha — rodinha do mouse = zoom · arraste para mover");
+        s.setScene(new javafx.scene.Scene(sp, 1000, 720));
+        s.show();
     }
 
     private TableRow<LinhaNota> criarLinhaTabela() {
@@ -315,7 +495,20 @@ public class MainView {
         cConf.setPrefWidth(60);
         TableColumn<LinhaNota, Status> cStatus = new TableColumn<>("Situação");
         cStatus.setCellValueFactory(d -> d.getValue().statusProperty());
-        cStatus.setPrefWidth(90);
+        cStatus.setCellFactory(col -> new TableCell<>() {
+            @Override protected void updateItem(Status st, boolean empty) {
+                super.updateItem(st, empty);
+                if (empty || st == null) { setText(null); setStyle(""); return; }
+                switch (st) {
+                    case PRONTO -> { setText("✓ Pronto"); setStyle("-fx-text-fill: #0d47a1; -fx-font-weight: bold;"); }
+                    case CONFERIR -> { setText("⚠ Conferir"); setStyle("-fx-text-fill: #8a6100; -fx-font-weight: bold;"); }
+                    case LANCADO -> { setText("✔ Lançado"); setStyle("-fx-text-fill: #1b5e20; -fx-font-weight: bold;"); }
+                    case ERRO -> { setText("✖ Erro"); setStyle("-fx-text-fill: #b71c1c; -fx-font-weight: bold;"); }
+                    default -> { setText("Não lançar"); setStyle("-fx-text-fill: #546e7a;"); }
+                }
+            }
+        });
+        cStatus.setPrefWidth(105);
         TableColumn<LinhaNota, String> cMsg = new TableColumn<>("Observação");
         cMsg.setCellValueFactory(d -> d.getValue().mensagemProperty());
         cMsg.setPrefWidth(320);
@@ -496,11 +689,7 @@ public class MainView {
         fc.getExtensionFilters().add(new FileChooser.ExtensionFilter("Imagens", "*.jpg", "*.jpeg", "*.png", "*.JPG", "*.JPEG", "*.PNG"));
         File f = fc.showOpenDialog(stage);
         if (f == null) return;
-        fotoAtual = f.toPath();
-        // carrega já reduzida (foto de celular tem 12+ megapixels e deixaria a tela lenta)
-        preview.setImage(new Image(f.toURI().toString(), 900, 0, true, true, true));
-        infoFolha.setText(f.getName());
-        btLer.setDisable(false);
+        usarFoto(f);
     }
 
     private void lerFolha() {
@@ -761,10 +950,17 @@ public class MainView {
         long faltando = alunos.stream().filter(a -> !naFolha.contains(a)).count();
         boolean algumDestino = mapeamento.stream().anyMatch(cb -> cb.getValue() != null);
 
-        resumo.setText(String.format("Prontos: %d · Conferir: %d · Lançados: %d · Erro: %d · Não lançar: %d%s",
-                pronto, conferir, lancado, erro, ign,
-                (!alunos.isEmpty() && !linhas.isEmpty() && faltando > 0)
-                        ? " · " + faltando + " aluno(s) da turma não aparecem na folha" : ""));
+        pPronto.setText("✓ Prontos  " + pronto);
+        pConferir.setText("⚠ Conferir  " + conferir);
+        pLancado.setText("✔ Lançados  " + lancado);
+        pErro.setText("✖ Erro  " + erro);
+        pIgnorar.setText("Não lançar  " + ign);
+        pErro.setVisible(erro > 0); pErro.setManaged(erro > 0);
+        pIgnorar.setVisible(ign > 0); pIgnorar.setManaged(ign > 0);
+        pLancado.setVisible(lancado > 0); pLancado.setManaged(lancado > 0);
+        resumo.setText((!alunos.isEmpty() && !linhas.isEmpty() && faltando > 0)
+                ? "⚠ " + faltando + " aluno(s) da turma não aparecem na folha." : "");
+        resumo.setVisible(!resumo.getText().isEmpty()); resumo.setManaged(resumo.isVisible());
         btLancar.setDisable(ocupado || pronto == 0 || conferir > 0 || !algumDestino);
         tabela.refresh();
     }
@@ -862,8 +1058,16 @@ public class MainView {
         atualizarResumo();
     }
 
+    private static final DateTimeFormatter HORA = DateTimeFormatter.ofPattern("HH:mm:ss");
+
     public void log(String msg) {
-        log.appendText("[" + LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm:ss")) + "] " + msg + "\n");
+        log.appendText("[" + LocalTime.now().format(HORA) + "] " + msg + "\n");
+        // mantém o registro leve: guarda só as últimas linhas
+        if (log.getLength() > 40_000) {
+            String t = log.getText();
+            log.setText(t.substring(t.indexOf('\n', t.length() - 30_000) + 1));
+            log.positionCaret(log.getLength());
+        }
     }
 
     private void erro(String titulo, Throwable ex) {
