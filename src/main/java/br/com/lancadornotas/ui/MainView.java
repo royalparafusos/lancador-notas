@@ -221,11 +221,19 @@ public class MainView {
         Label dica = new Label("📷\nArraste a foto da folha aqui\nou clique para escolher\n\n(também dá para colar com Ctrl + V)");
         dica.getStyleClass().add("dica-foto");
         dica.setWrapText(true);
-        StackPane areaFoto = new StackPane(dica, preview);
+        // o tamanho da área vem do cartão (a foto se ajusta a ela, nunca o contrário — senão ela "cresce sozinha")
+        StackPane areaFoto = new StackPane(dica, preview) {
+            @Override protected double computeMinWidth(double h) { return 0; }
+            @Override protected double computeMinHeight(double w) { return 160; }
+            @Override protected double computePrefWidth(double h) { return 260; }
+            @Override protected double computePrefHeight(double w) { return 300; }
+        };
         areaFoto.getStyleClass().add("area-foto");
-        areaFoto.setMinHeight(220);
-        preview.fitWidthProperty().bind(areaFoto.widthProperty().subtract(16));
-        preview.fitHeightProperty().bind(areaFoto.heightProperty().subtract(16));
+        preview.fitWidthProperty().bind(javafx.beans.binding.Bindings.max(10, areaFoto.widthProperty().subtract(20)));
+        preview.fitHeightProperty().bind(javafx.beans.binding.Bindings.max(10, areaFoto.heightProperty().subtract(20)));
+        preview.setManaged(false); // não mexe no tamanho da área
+        areaFoto.layoutBoundsProperty().addListener((o, a, b) -> centralizarFoto(areaFoto));
+        preview.layoutBoundsProperty().addListener((o, a, b) -> centralizarFoto(areaFoto));
         dica.visibleProperty().bind(preview.imageProperty().isNull());
         areaFoto.setOnMouseClicked(e -> {
             if (ocupado) return;
@@ -380,6 +388,11 @@ public class MainView {
         VBox c = new VBox(10, topo, conteudo);
         c.getStyleClass().add("cartao");
         return c;
+    }
+
+    private void centralizarFoto(Region area) {
+        javafx.geometry.Bounds b = preview.getLayoutBounds();
+        preview.relocate((area.getWidth() - b.getWidth()) / 2, (area.getHeight() - b.getHeight()) / 2);
     }
 
     private void usarFoto(File f) {
