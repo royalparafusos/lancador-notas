@@ -585,12 +585,40 @@ public class MainView {
     private Avaliacao avaliacaoPadrao(int i, LeituraFolha.Coluna col) {
         boolean temNota = leitura.alunos.stream().anyMatch(a -> i < a.notas.size() && !Notas.vazia(a.notas.get(i)));
         if (!temNota || avaliacoes.isEmpty()) return null;
+        Avaliacao porNome = avaliacaoPeloNome(col.nome);
+        if (porNome != null) return porNome;
         Matcher m = ATV_N.matcher(col.nome);
         if (m.find()) {
             int n = Integer.parseInt(m.group(1)) - 1;
             return n >= 0 && n < avaliacoes.size() ? avaliacoes.get(n) : null;
         }
         return null; // Recup., Avalia 1 etc.: o professor escolhe
+    }
+
+    /** Título da coluna parecido com o nome de uma avaliação do DED+ ("Visto" → "VISTO DO CADERNO"). */
+    private Avaliacao avaliacaoPeloNome(String titulo) {
+        List<String> t = palavras(titulo);
+        if (t.isEmpty()) return null;
+        Avaliacao melhor = null; double nota = 0, segunda = 0;
+        for (Avaliacao a : avaliacoes) {
+            List<String> n = palavras(a.nome());
+            if (n.isEmpty()) continue;
+            long iguais = t.stream().filter(w -> n.stream().anyMatch(x -> x.startsWith(w) || w.startsWith(x))).count();
+            double s = (double) iguais / t.size();
+            if (s > nota) { segunda = nota; nota = s; melhor = a; } else if (s > segunda) segunda = s;
+        }
+        return nota >= 0.6 && nota > segunda ? melhor : null;
+    }
+
+    private static List<String> palavras(String s) {
+        String semAcento = java.text.Normalizer.normalize(s == null ? "" : s, java.text.Normalizer.Form.NFD)
+                .replaceAll("\\p{M}", "").toLowerCase(java.util.Locale.ROOT);
+        List<String> r = new ArrayList<>();
+        for (String w : semAcento.split("[^a-z0-9]+")) {
+            if (w.length() < 3 || List.of("dos", "das", "com", "para", "the").contains(w)) continue;
+            r.add(w.length() > 5 ? w.substring(0, 5) : w); // "trabalho" ~ "trab"
+        }
+        return r;
     }
 
     private static ListCell<Avaliacao> celulaAvaliacao() {

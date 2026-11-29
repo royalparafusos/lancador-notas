@@ -109,7 +109,33 @@ public class LeitorFolhaClaude implements LeitorFolha {
             while (it.notas.size() < l.colunas.size()) it.notas.add("");
             for (int i = 0; i < it.notas.size(); i++) if (it.notas.get(i) == null) it.notas.set(i, "");
         }
+        corrigirVirgulaEsquecida(l);
         return l;
+    }
+
+    /**
+     * "80" numa coluna que vale até 10 é "8,0" com a vírgula apagada/colada (muito comum à mão).
+     * Só corrige quando o número passa do máximo e, dividido por 10, cabe nele.
+     */
+    static void corrigirVirgulaEsquecida(LeituraFolha l) {
+        int corrigidas = 0;
+        for (int c = 0; c < l.colunas.size(); c++) {
+            Double v = l.colunas.get(c).valor;
+            double max = v != null && v > 0 ? v : 10.0;
+            for (LeituraFolha.Item it : l.alunos) {
+                if (c >= it.notas.size()) continue;
+                String n = it.notas.get(c).trim();
+                if (!n.matches("\\d{2,3}")) continue;
+                double x = Integer.parseInt(n);
+                if (x > max && x / 10 <= max) {
+                    it.notas.set(c, br.com.lancadornotas.model.Notas.formatar(x / 10));
+                    corrigidas++;
+                }
+            }
+        }
+        if (corrigidas > 0) {
+            l.observacoes.add(corrigidas + " nota(s) escritas sem vírgula foram lidas com vírgula (ex.: 80 → 8,0). Confira.");
+        }
     }
 
     static String instrucoes() {
@@ -118,6 +144,21 @@ public class LeitorFolhaClaude implements LeitorFolha {
             A folha pode ser um caderno de registro manuscrito OU a folha impressa pelo programa
             "Lançador de Notas" (tem um código que começa com LND| no topo e nomes impressos).
             Pode estar torta, com sombra ou rasuras.
+
+            MODELO "LISTA DE CHAMADAS E NOTAS" DA ESCOLA (impresso, com nomes impressos e uma grade de
+            "DIAS LETIVOS" com pontinhos e F de falta):
+            - IGNORE totalmente a grade de DIAS LETIVOS (datas, pontos, F), o "Total de faltas", a
+              "Média Trimestral" e anotações ao lado dos nomes (símbolos como +, −, ∅, ✓).
+            - Leia SOMENTE o bloco "AVALIAÇÕES/TRABALHOS/VISTOS", no lado direito. Cada coluna desse bloco que
+              tiver um título escrito à mão no topo (ex.: "Visto", "Trab. Artigo", "Prova", "Pesquisa") é uma
+              coluna de "colunas", com "nome" = esse título como está escrito (complete abreviações óbvias:
+              "Trab." = "Trabalho"). Colunas do bloco sem título e sem nenhuma nota: não inclua.
+            - As notas são as escritas embaixo de cada título, na linha de cada aluno.
+            - Professores costumam escrever a vírgula pequena ou colada: "8,0" pode parecer "80" e "7,5" pode
+              parecer "75". Se a nota passar do valor máximo da coluna (ou de 10 quando não há valor), escreva
+              com a vírgula: "8,0", "7,5", "10,0".
+            - "divisao" vem do cabeçalho (ex.: "3º TRIMESTRE" → "3º Trimestre"); "turma" do cabeçalho
+              (ex.: "7º EF AF REG 3 (7º ANO "C")"); "disciplina" do "COMPONENTE CURRICULAR".
 
             Responda SOMENTE com um JSON válido, sem texto antes ou depois:
             {
