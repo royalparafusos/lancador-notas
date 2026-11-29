@@ -17,14 +17,14 @@ import java.nio.file.StandardCopyOption;
 public final class ExtensaoArquivos {
 
     public static final Path PASTA = Config.PASTA.resolve("extensao");
-    private static final String[] ARQUIVOS = {"manifest.json", "background.js", "conteudo.js", "icone.png"};
+    private static final String[] ARQUIVOS = {"manifest.json", "background.js", "carregador.js", "conteudo.js", "icone.png"};
 
     /**
      * Versão MÍNIMA do conector que este programa aceita. O conector da loja pode demorar umas horas
      * para chegar (revisão da loja + atualização do navegador), então o programa não exige a versão
      * mais nova — só sobe este número quando o programa depender de algo que só existe no conector novo.
      */
-    public static final String VERSAO_MINIMA = "1.4.0";
+    public static final String VERSAO_MINIMA = "1.5.0";
 
     /** Endereços do conector nas lojas (vazio = ainda não publicado; usa a instalação pela pasta). */
     public static final String LOJA_CHROME = "";

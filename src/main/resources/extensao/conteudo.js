@@ -8,9 +8,10 @@
 // =====================================================================
 (() => {
   // uma cópia por página (a extensão coloca este arquivo quando a página abre; F5 traz a versão nova)
-  if (window.__lndConector) return;
-  const MINHA = 'c' + Date.now();
+  if (window.__lndConector && Date.now() - (window.__lndVivo || 0) < 5000) return; // outra cópia já está trabalhando
+  const MINHA = 'c' + Date.now() + Math.random();
   window.__lndConector = MINHA;
+  window.__lndVivo = Date.now();
 
   // ------------------------------------------------------------------ utilidades
   const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -666,6 +667,7 @@
     // Só começa a trabalhar na "Seleção de Unidades" ou dentro do DED+.
     while (location.hostname.includes('ssc.prodemge') && tela() === 'login') await sleep(1500);
     while (window.__lndConector === MINHA) {
+      window.__lndVivo = Date.now();
       try {
         if (!ocupado) {
           const cmd = await chrome.runtime.sendMessage({
@@ -673,16 +675,18 @@
           });
           if (cmd && cmd.id && ORDENS[cmd.cmd]) {
             ocupado = true;
+            const pulso = setInterval(() => { window.__lndVivo = Date.now(); }, 1000);
             let dados;
             try { dados = { id: cmd.id, ok: true, resultado: await ORDENS[cmd.cmd](cmd.args || {}) }; }
             catch (e) { dados = { id: cmd.id, ok: false, erro: String((e && e.message) || e) }; }
+            clearInterval(pulso);
             ocupado = false;
             await chrome.runtime.sendMessage({ tipo: 'resposta', dados });
             continue;
           }
         }
       } catch (e) {
-        if (String(e).includes('Extension context invalidated')) return; // extensão foi atualizada
+        if (String(e).includes('Extension context invalidated')) { window.__lndVivo = 0; return; } // extensão foi atualizada
       }
       await sleep(700);
     }

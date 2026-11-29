@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Lançador de Notas — Conector do DED+",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "description": "Liga o programa Lançador de Notas ao DED+ aberto no navegador, para lançar as notas da folha fotografada.",
   "icons": {
     "128": "icone.png"
@@ -20,5 +20,17 @@
   ],
   "permissions": [
     "scripting"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "https://dedmais.educacao.mg.gov.br/*",
+        "https://ssc.prodemge.gov.br/*"
+      ],
+      "js": [
+        "carregador.js"
+      ],
+      "run_at": "document_idle"
+    }
   ]
 }

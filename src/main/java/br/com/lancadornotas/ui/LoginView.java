@@ -252,8 +252,14 @@ public class LoginView {
                 status.setText(ded.problemaConector());
             } else {
                 status.setStyle("-fx-text-fill: #333; -fx-font-size: 14px;");
-                status.setText("Esperando o DED+ aberto no navegador...\n"
-                        + "(Se o DED+ já está aberto, clique nele e aperte F5 com as turmas na tela.)");
+                boolean demorando = System.currentTimeMillis() - inicio > 20_000;
+                status.setText(demorando
+                        ? "Ainda não achei o DED+. Se ele já está aberto:\n"
+                          + "1) no navegador, abra chrome://extensions e clique no ↻ do \"Lançador de Notas — Conector\"\n"
+                          + "    (confira se ele está LIGADO);\n"
+                          + "2) volte ao DED+ e aperte F5 com as turmas na tela."
+                        : "Esperando o DED+ aberto no navegador...\n"
+                          + "(Se o DED+ já está aberto, clique nele e aperte F5 com as turmas na tela.)");
                 if (System.currentTimeMillis() - inicio > 6_000) {
                     instalar.setVisible(true);
                     instalar.setManaged(true);

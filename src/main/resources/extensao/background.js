@@ -43,30 +43,26 @@ chrome.runtime.onMessage.addListener((msg, sender, responder) => {
 });
 
 // ---------------------------------------------------------------------------------------------
-//  A parte que mexe no DED+ (conteudo.js) NÃO fica presa na extensão: é colocada em cada página
-//  do DED+ quando ela abre, lida da pasta na hora. Assim, quando o programa se atualiza e grava um
-//  conteudo.js novo na pasta, basta abrir/atualizar o DED+ — não precisa clicar no ↻ da extensão.
+//  A parte que mexe no DED+ (conteudo.js) é lida da pasta na hora em que a página abre:
+//  o carregador.js (fixo) pede, e a extensão coloca o conteudo.js atual naquela aba.
+//  Quando o programa se atualiza e grava um conteudo.js novo, basta abrir/atualizar o DED+.
 // ---------------------------------------------------------------------------------------------
-const DED = /^https:\/\/(dedmais\.educacao\.mg\.gov\.br|ssc\.prodemge\.gov\.br)\//;
-
-async function injetar(tabId) {
+async function injetar(tabId, frameId) {
   try {
-    const [r] = await chrome.scripting.executeScript({ target: { tabId }, func: () => !!window.__lndConector });
-    if (r && r.result) return; // já está rodando nesta página
-    await chrome.scripting.executeScript({ target: { tabId }, files: ['conteudo.js'] });
+    const alvo = frameId != null ? { tabId, frameIds: [frameId] } : { tabId };
+    await chrome.scripting.executeScript({ target: alvo, files: ['conteudo.js'] });
   } catch (e) { /* aba fechou ou sem acesso */ }
 }
 
-chrome.tabs.onUpdated.addListener((tabId, info, tab) => {
-  if (info.status === 'complete' && DED.test(tab.url || '')) injetar(tabId);
+chrome.runtime.onMessage.addListener((msg, sender) => {
+  if (msg && msg.tipo === 'carregar' && sender.tab) injetar(sender.tab.id, sender.frameId);
 });
 
 async function colocarNasAbasAbertas() {
   try {
     const abasDed = await chrome.tabs.query({ url: ['https://dedmais.educacao.mg.gov.br/*', 'https://ssc.prodemge.gov.br/*'] });
-    for (const t of abasDed) await injetar(t.id);
+    for (const t of abasDed) await injetar(t.id, 0);
   } catch (e) { /* sem permissão */ }
 }
 chrome.runtime.onInstalled.addListener(colocarNasAbasAbertas);
 chrome.runtime.onStartup.addListener(colocarNasAbasAbertas);
-colocarNasAbasAbertas();
